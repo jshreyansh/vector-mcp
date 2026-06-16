@@ -1,0 +1,35 @@
+{
+  "name": "vector-mcp",
+  "version": "0.1.2",
+  "description": "Vector MCP server — manage tasks, threads, and standups from your coding agent",
+  "main": "dist/index.js",
+  "bin": {
+    "vector-mcp": "dist/bin/cli.js",
+    "vector": "dist/bin/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "node-fetch": "^3.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "INSTALL.md"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
+}
