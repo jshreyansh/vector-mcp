@@ -8,7 +8,7 @@ export class VectorClient {
   constructor() {
     const creds = loadCredentials();
     this.token = creds?.token ?? "";
-    this.baseUrl = (creds?.vector_url ?? process.env.VECTOR_URL ?? "http://localhost:8000").replace(/\/$/, "");
+    this.baseUrl = (creds?.vector_url ?? process.env.VECTOR_URL ?? "https://vector.benplat.in").replace(/\/$/, "");
     this.workspaceId = creds?.workspace_id ?? "";
   }
 
@@ -23,7 +23,7 @@ export class VectorClient {
     params?: Record<string, string | number | boolean | undefined>
   ): Promise<T> {
     if (!this.token) {
-      throw new Error("Not authenticated. Run: npx @swishx/vector-mcp auth");
+      throw new Error("Not authenticated. Run: npx vector-mcp auth");
     }
 
     const url = new URL(`${this.baseUrl}/api/v1${path}`);

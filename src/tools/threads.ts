@@ -58,7 +58,7 @@ export function registerThreadTools(server: McpServer, client: VectorClient): vo
       driver_member_id: z.string().describe("Member ID of the person driving this thread — get from vector_get_team"),
       title: z.string().describe("Thread title"),
       description: z.string().optional().describe("Optional description / context for the thread"),
-      status: z.enum(["Backlog", "Ready", "In Progress", "Blocked", "In Review", "Done"]).optional().default("Backlog"),
+      status: z.enum(["Backlog", "Ready", "In Progress", "Blocked", "In Review", "Done"]).optional().default("In Progress"),
       priority: z.enum(["Critical", "High", "Medium", "Low"]).optional().default("Medium"),
       contributor_member_ids: z.array(z.string()).optional().describe("Member IDs of contributors — get from vector_get_team"),
       due_date: z.string().optional().describe("Due date in YYYY-MM-DD format (e.g. 2026-06-17). Timezone-suffixed strings like 2026-06-17T00:00:00Z are also accepted."),

@@ -3,32 +3,35 @@
 ## Step 1: Authenticate
 
 ```bash
-npx @swishx/vector-mcp auth
+npx vector-mcp auth
 ```
 
-This opens a browser window. Log in with your Vector account and approve the device. Your token is saved to `~/.vector/credentials.json` automatically.
-
-Check you're connected:
-```bash
-npx @swishx/vector-mcp status
-```
+This opens a browser window. Log in with your Vector account and approve the device.
+Your token is saved to `~/.vector/credentials.json` automatically.
 
 ## Step 2: Add to Claude Code
 
-Add to `~/.claude/settings.json` (global) or `.claude/settings.json` (project):
-
-```json
-{
-  "mcpServers": {
-    "vector": {
-      "command": "npx",
-      "args": ["-y", "@swishx/vector-mcp"]
-    }
-  }
-}
+```bash
+claude mcp add vector -s user -- npx -y vector-mcp
 ```
 
-Restart Claude Code. You'll now have 26 Vector tools available in every session.
+Restart Claude Code. All Vector tools will be available in every session.
+
+---
+
+## Other commands
+
+Check connection status:
+```bash
+npx vector-mcp status
+```
+
+Revoke access:
+```bash
+npx vector-mcp revoke
+```
+
+---
 
 ## Available Tools
 
@@ -55,15 +58,8 @@ Restart Claude Code. You'll now have 26 Vector tools available in every session.
 | `vector_post_activity` | Post an update on a thread |
 | `vector_get_activity` | Get thread activity log |
 | `vector_post_standup` | Post your daily standup |
-| `vector_my_summary` | Your personal dashboard |
 | `vector_list_blockers` | All blocked threads org-wide |
 | `vector_get_deadlines` | Upcoming due dates |
 | `vector_team_load` | Team capacity overview |
 | `vector_get_team` | All members + roles |
 | `vector_ask` | Ask Vector AI a question |
-
-## Revoke access
-
-```bash
-npx @swishx/vector-mcp revoke
-```

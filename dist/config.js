@@ -13,7 +13,7 @@ const path_1 = __importDefault(require("path"));
 const CREDENTIALS_PATH = path_1.default.join(os_1.default.homedir(), ".vector", "credentials.json");
 function loadCredentials() {
     const envToken = process.env.VECTOR_API_TOKEN;
-    const envUrl = process.env.VECTOR_URL ?? "http://localhost:8000";
+    const envUrl = process.env.VECTOR_URL ?? "https://vector.benplat.in";
     const envWorkspace = process.env.VECTOR_WORKSPACE_ID ?? "";
     if (envToken) {
         return { token: envToken, workspace_id: envWorkspace, vector_url: envUrl };

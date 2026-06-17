@@ -13,7 +13,7 @@ export interface Credentials {
 
 export function loadCredentials(): Credentials | null {
   const envToken = process.env.VECTOR_API_TOKEN;
-  const envUrl = process.env.VECTOR_URL ?? "http://localhost:8000";
+  const envUrl = process.env.VECTOR_URL ?? "https://vector.benplat.in";
   const envWorkspace = process.env.VECTOR_WORKSPACE_ID ?? "";
 
   if (envToken) {

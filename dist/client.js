@@ -9,7 +9,7 @@ class VectorClient {
     constructor() {
         const creds = (0, config_js_1.loadCredentials)();
         this.token = creds?.token ?? "";
-        this.baseUrl = (creds?.vector_url ?? process.env.VECTOR_URL ?? "http://localhost:8000").replace(/\/$/, "");
+        this.baseUrl = (creds?.vector_url ?? process.env.VECTOR_URL ?? "https://vector.benplat.in").replace(/\/$/, "");
         this.workspaceId = creds?.workspace_id ?? "";
     }
     get wsId() {
@@ -17,7 +17,7 @@ class VectorClient {
     }
     async request(method, path, body, params) {
         if (!this.token) {
-            throw new Error("Not authenticated. Run: npx @swishx/vector-mcp auth");
+            throw new Error("Not authenticated. Run: npx vector-mcp auth");
         }
         const url = new URL(`${this.baseUrl}/api/v1${path}`);
         if (params) {

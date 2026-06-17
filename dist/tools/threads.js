@@ -42,7 +42,7 @@ function registerThreadTools(server, client) {
         driver_member_id: zod_1.z.string().describe("Member ID of the person driving this thread — get from vector_get_team"),
         title: zod_1.z.string().describe("Thread title"),
         description: zod_1.z.string().optional().describe("Optional description / context for the thread"),
-        status: zod_1.z.enum(["Backlog", "Ready", "In Progress", "Blocked", "In Review", "Done"]).optional().default("Backlog"),
+        status: zod_1.z.enum(["Backlog", "Ready", "In Progress", "Blocked", "In Review", "Done"]).optional().default("In Progress"),
         priority: zod_1.z.enum(["Critical", "High", "Medium", "Low"]).optional().default("Medium"),
         contributor_member_ids: zod_1.z.array(zod_1.z.string()).optional().describe("Member IDs of contributors — get from vector_get_team"),
         due_date: zod_1.z.string().optional().describe("Due date in YYYY-MM-DD format (e.g. 2026-06-17). Timezone-suffixed strings like 2026-06-17T00:00:00Z are also accepted."),

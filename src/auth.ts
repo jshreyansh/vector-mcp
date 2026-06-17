@@ -1,54 +1,140 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { execFileSync } from "child_process";
 import { saveCredentials, clearCredentials, loadCredentials } from "./config.js";
 
-const DEFAULT_URL = "http://localhost:8000";
+const DEFAULT_URL = "https://vector.benplat.in";
 const POLL_INTERVAL_MS = 2000;
 const MAX_POLLS = 300;
 
-// Detect how this CLI was invoked so we write a stable command into the config.
-// bunx puts packages in a temp dir containing "bunx-" → write "bunx vector-mcp"
-// npx puts packages in an npm cache containing "_npx" or ".npm" → write "npx -y vector-mcp"
-// bun run /abs/path (local dev) → write bun + absolute path
-function getMcpCommand(): { command: string; args: string[] } {
-  const argv1 = process.argv[1] ?? "";
-  const isBunx = argv1.includes("bunx-") || argv1.includes(".bun/install");
-  const isNpx = argv1.includes("_npx") || argv1.includes(".npm") || argv1.includes("npx");
-  if (isBunx) {
-    return { command: "bunx", args: ["vector-mcp"] };
+const VECTOR_ENTRY = { command: "npx", args: ["-y", "vector-mcp"] };
+const FALLBACK_CMD = "claude mcp add vector -s user -- npx -y vector-mcp";
+
+function checkNodeInstalled(): void {
+  try {
+    execFileSync("npx", ["--version"], { stdio: "ignore", timeout: 5000 });
+  } catch {
+    process.stderr.write("Node.js is required but not installed.\n\n");
+    if (process.platform === "darwin") {
+      process.stderr.write("Install it with Homebrew:\n  brew install node\n\n");
+      process.stderr.write("Don't have Homebrew? Install Node via nvm:\n");
+      process.stderr.write("  curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash\n");
+      process.stderr.write("  nvm install node\n\n");
+    } else {
+      process.stderr.write("Download Node.js from: https://nodejs.org\n\n");
+    }
+    process.stderr.write("Then run: npx vector-mcp auth\n");
+    process.exit(1);
   }
-  if (isNpx) {
-    return { command: "npx", args: ["-y", "vector-mcp"] };
-  }
-  // Local dev — use the bun/node binary + absolute path to this script
-  return {
-    command: process.execPath,
-    args: ["run", path.resolve(argv1)],
-  };
 }
 
-function injectClaudeCodeConfig(): boolean {
-  // Claude Code reads MCP servers from ~/.claude.json (user scope), not settings.json
-  const claudeJsonPath = path.join(os.homedir(), ".claude.json");
+// ── Client detection + config injection ──────────────────────────────────────
+
+interface Client {
+  name: string;
+  configPath: string;
+  write: (existing: Record<string, unknown>) => Record<string, unknown>;
+}
+
+function getClients(): Client[] {
+  const home = os.homedir();
+  const isWin = process.platform === "win32";
+
+  return [
+    {
+      name: "Cursor",
+      configPath: path.join(home, ".cursor", "mcp.json"),
+      write: (c) => ({ ...c, mcpServers: { ...(c.mcpServers as object ?? {}), vector: VECTOR_ENTRY } }),
+    },
+    {
+      name: "Windsurf",
+      configPath: path.join(home, ".codeium", "windsurf", "mcp_config.json"),
+      write: (c) => ({ ...c, mcpServers: { ...(c.mcpServers as object ?? {}), vector: VECTOR_ENTRY } }),
+    },
+    {
+      name: "Claude Desktop",
+      configPath: isWin
+        ? path.join(process.env.APPDATA ?? home, "Claude", "claude_desktop_config.json")
+        : path.join(home, "Library", "Application Support", "Claude", "claude_desktop_config.json"),
+      write: (c) => ({ ...c, mcpServers: { ...(c.mcpServers as object ?? {}), vector: VECTOR_ENTRY } }),
+    },
+    {
+      name: "Zed",
+      configPath: path.join(home, ".config", "zed", "settings.json"),
+      write: (c) => ({
+        ...c,
+        context_servers: {
+          ...(c.context_servers as object ?? {}),
+          "vector-mcp": { command: { path: "npx", args: ["-y", "vector-mcp"] } },
+        },
+      }),
+    },
+    {
+      name: "OpenCode",
+      configPath: path.join(home, ".config", "opencode", "opencode.json"),
+      write: (c) => ({
+        ...c,
+        mcp: {
+          ...(c.mcp as object ?? {}),
+          vector: { type: "local", command: ["npx", "-y", "vector-mcp"] },
+        },
+      }),
+    },
+  ];
+}
+
+function injectClient(client: Client): boolean {
   try {
-    let config: Record<string, unknown> = {};
-    if (fs.existsSync(claudeJsonPath)) {
-      const raw = fs.readFileSync(claudeJsonPath, "utf8");
-      config = JSON.parse(raw);
+    const dir = path.dirname(client.configPath);
+    // Only configure if the client is installed (its config dir exists)
+    if (!fs.existsSync(dir)) return false;
+
+    let existing: Record<string, unknown> = {};
+    if (fs.existsSync(client.configPath)) {
+      try {
+        existing = JSON.parse(fs.readFileSync(client.configPath, "utf8"));
+      } catch {
+        // Unreadable config — don't overwrite
+        return false;
+      }
     }
 
-    const { command, args } = getMcpCommand();
-    const mcpServers = (config.mcpServers ?? {}) as Record<string, unknown>;
-    mcpServers["vector"] = { command, args };
-    config.mcpServers = mcpServers;
-
-    fs.writeFileSync(claudeJsonPath, JSON.stringify(config, null, 2) + "\n");
+    const updated = client.write(existing);
+    fs.writeFileSync(client.configPath, JSON.stringify(updated, null, 2) + "\n");
     return true;
   } catch {
     return false;
   }
 }
+
+function registerClaudeCode(): boolean {
+  try {
+    execFileSync("claude", ["mcp", "add", "vector", "-s", "user", "--", "npx", "-y", "vector-mcp"], {
+      stdio: "ignore",
+      timeout: 10000,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function registerAllClients(): { configured: string[]; manual: boolean } {
+  const configured: string[] = [];
+
+  // Claude Code — use the CLI, not file manipulation
+  if (registerClaudeCode()) configured.push("Claude Code");
+
+  // All other clients — detect by directory existence, inject config
+  for (const client of getClients()) {
+    if (injectClient(client)) configured.push(client.name);
+  }
+
+  return { configured, manual: configured.length === 0 };
+}
+
+// ── Auth helpers ──────────────────────────────────────────────────────────────
 
 async function requestDeviceCode(vectorUrl: string): Promise<{ code: string; verification_url: string; expires_in: number }> {
   const res = await fetch(`${vectorUrl}/api/v1/auth/device/request`, {
@@ -90,20 +176,29 @@ async function getWorkspaceInfo(vectorUrl: string, token: string): Promise<{ wor
   return { workspace_id, member_name };
 }
 
+function printRegistrationResult(configured: string[], manual: boolean): void {
+  if (configured.length > 0) {
+    process.stdout.write(`Configured: ${configured.join(", ")}\n`);
+    process.stdout.write("Restart your agent to apply.\n");
+  }
+  if (manual) {
+    process.stdout.write(`\nNo agents detected. Add manually:\n  ${FALLBACK_CMD}\n`);
+  }
+}
+
+// ── Commands ──────────────────────────────────────────────────────────────────
+
 export async function runAuth(vectorUrl?: string): Promise<void> {
+  checkNodeInstalled();
   const url = (vectorUrl ?? process.env.VECTOR_URL ?? DEFAULT_URL).replace(/\/$/, "");
 
   const existing = loadCredentials();
   if (existing?.token) {
-    // Already authenticated — still update the Claude Code config in case it's stale or broken
     process.stdout.write("Already authenticated");
     if (existing.member_name) process.stdout.write(` as ${existing.member_name}`);
     process.stdout.write(".\n");
-    const injected = injectClaudeCodeConfig();
-    if (injected) {
-      process.stdout.write("Claude Code config updated. Restart Claude Code to apply.\n");
-    }
-    process.stdout.write("Run 'vector-mcp revoke' first to switch accounts.\n");
+    const { configured, manual } = registerAllClients();
+    printRegistrationResult(configured, manual);
     return;
   }
 
@@ -124,16 +219,8 @@ export async function runAuth(vectorUrl?: string): Promise<void> {
       saveCredentials({ token: result.token, workspace_id, member_name, vector_url: url });
 
       process.stdout.write(`\nAuthenticated${member_name ? ` as ${member_name}` : ""}.\n`);
-
-      const injected = injectClaudeCodeConfig();
-      if (injected) {
-        process.stdout.write(`\nClaude Code configured automatically.\n`);
-        process.stdout.write(`Restart Claude Code and you're ready — all 26 Vector tools will be available.\n`);
-      } else {
-        process.stdout.write(`\nCould not auto-configure Claude Code. Add this to ~/.claude/settings.json manually:\n`);
-        const { command, args } = getMcpCommand();
-        process.stdout.write(JSON.stringify({ mcpServers: { vector: { command, args } } }, null, 2) + "\n");
-      }
+      const { configured, manual } = registerAllClients();
+      printRegistrationResult(configured, manual);
       return;
     }
 
@@ -150,21 +237,35 @@ export async function runAuth(vectorUrl?: string): Promise<void> {
 export function runStatus(): void {
   const creds = loadCredentials();
   if (!creds?.token) {
-    process.stdout.write("Not authenticated. Run: vector-mcp auth\n");
+    process.stdout.write("Not authenticated. Run: npx vector-mcp auth\n");
     return;
   }
-  process.stdout.write(`Authenticated\n`);
+  process.stdout.write("Authenticated\n");
   if (creds.member_name) process.stdout.write(`  User:      ${creds.member_name}\n`);
   if (creds.workspace_id) process.stdout.write(`  Workspace: ${creds.workspace_id}\n`);
   process.stdout.write(`  URL:       ${creds.vector_url}\n`);
 
-  const settingsPath = path.join(os.homedir(), ".claude", "settings.json");
-  if (fs.existsSync(settingsPath)) {
+  // Check each known client
+  const home = os.homedir();
+  const checks: Array<[string, string, string]> = [
+    ["Claude Code", path.join(home, ".claude.json"), "mcpServers.vector"],
+    ["Cursor", path.join(home, ".cursor", "mcp.json"), "mcpServers.vector"],
+    ["Windsurf", path.join(home, ".codeium", "windsurf", "mcp_config.json"), "mcpServers.vector"],
+    ["Claude Desktop", path.join(home, "Library", "Application Support", "Claude", "claude_desktop_config.json"), "mcpServers.vector"],
+    ["Zed", path.join(home, ".config", "zed", "settings.json"), "context_servers.vector-mcp"],
+    ["OpenCode", path.join(home, ".config", "opencode", "opencode.json"), "mcp.vector"],
+  ];
+
+  for (const [name, filePath, keyPath] of checks) {
+    if (!fs.existsSync(filePath)) continue;
     try {
-      const s = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
-      const configured = !!(s?.mcpServers?.vector);
-      process.stdout.write(`  Claude Code: ${configured ? "configured" : "not configured (run auth to fix)"}\n`);
-    } catch {}
+      const s = JSON.parse(fs.readFileSync(filePath, "utf8"));
+      const keys = keyPath.split(".");
+      const configured = keys.reduce((obj, k) => (obj as Record<string, unknown>)?.[k], s as unknown) != null;
+      process.stdout.write(`  ${name}: ${configured ? "configured" : "not configured"}\n`);
+    } catch {
+      // skip unreadable configs
+    }
   }
 }
 
