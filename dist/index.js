@@ -11,6 +11,7 @@ const activity_js_1 = require("./tools/activity.js");
 const standup_js_1 = require("./tools/standup.js");
 const visibility_js_1 = require("./tools/visibility.js");
 const ai_js_1 = require("./tools/ai.js");
+const relations_js_1 = require("./tools/relations.js");
 async function main() {
     const client = new client_js_1.VectorClient();
     const server = new mcp_js_1.McpServer({
@@ -24,6 +25,7 @@ async function main() {
     (0, standup_js_1.registerStandupTools)(server, client);
     (0, visibility_js_1.registerVisibilityTools)(server, client);
     (0, ai_js_1.registerAiTools)(server, client);
+    (0, relations_js_1.registerRelationTools)(server, client);
     const transport = new stdio_js_1.StdioServerTransport();
     await server.connect(transport);
 }
