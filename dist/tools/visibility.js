@@ -4,6 +4,50 @@ exports.registerVisibilityTools = registerVisibilityTools;
 const zod_1 = require("zod");
 function registerVisibilityTools(server, client) {
     const ws = client.wsId;
+    server.tool("vector_get_me", "Get the current authenticated user's member ID, name, role, and team. Use this first when you need to filter threads by the current user — pass the returned member_id to vector_list_threads as for_member_id to see only your threads. Also useful when you need to assign tasks or post activity as yourself.", {}, async () => {
+        const data = await client.get(`/workspaces/${ws}/mcp/summary`);
+        return {
+            content: [{
+                    type: "text",
+                    text: JSON.stringify({
+                        member_id: data.member_id,
+                        member_name: data.member_name,
+                        my_thread_count: data.my_thread_count,
+                        blocked_thread_count: data.blocked_thread_count,
+                        has_standup_today: data.has_standup_today,
+                        tip: "Use member_id as for_member_id in vector_list_threads to get only your threads.",
+                    }, null, 2),
+                }],
+        };
+    });
+    server.tool("vector_my_threads", "Get the current user's active threads and open subtasks in a single call — no need to call vector_get_me first. Use this when the user asks 'what are my tasks', 'what am I working on', or similar. Returns active threads (driving + contributing) and all open subtasks.", {
+        include_done: zod_1.z.boolean().optional().default(false).describe("Include Done threads (default false — only active)"),
+    }, async ({ include_done }) => {
+        const summary = await client.get(`/workspaces/${ws}/mcp/summary`);
+        if (!summary.member_id) {
+            return { content: [{ type: "text", text: JSON.stringify({ error: "No member profile found for this user." }, null, 2) }] };
+        }
+        const threadsData = await client.get(`/workspaces/${ws}/threads/page`, {
+            for_member_id: summary.member_id,
+            ...(include_done ? {} : { tab: "active" }),
+            per_page: 50,
+            page: 1,
+        });
+        return {
+            content: [{
+                    type: "text",
+                    text: JSON.stringify({
+                        member_id: summary.member_id,
+                        member_name: summary.member_name,
+                        has_standup_today: summary.has_standup_today,
+                        active_thread_count: summary.my_thread_count,
+                        blocked_thread_count: summary.blocked_thread_count,
+                        threads: threadsData.items,
+                        open_subtasks: summary.my_subtasks,
+                    }, null, 2),
+                }],
+        };
+    });
     server.tool("vector_my_summary", "Get your personal dashboard — open subtasks, thread count, blocked count, and whether you've posted a standup today. Good starting point at the beginning of a session.", {}, async () => {
         const data = await client.get(`/workspaces/${ws}/mcp/summary`);
         return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
