@@ -94,7 +94,7 @@ function registerVisibilityTools(server, client) {
         due_before: zod_1.z.string().describe("Date in YYYY-MM-DD format — returns threads due on or before this date"),
         project_id: zod_1.z.string().optional(),
         status: zod_1.z
-            .enum(["Backlog", "Ready", "In Progress", "Blocked", "In Review", "Done"])
+            .enum(["Backlog", "Ready", "In Progress", "Blocked", "In Review", "Done", "Deployed"])
             .optional(),
     }, async ({ due_before, project_id, status }) => {
         const data = await client.get(`/workspaces/${ws}/threads/page`, {

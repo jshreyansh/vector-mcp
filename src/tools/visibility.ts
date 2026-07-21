@@ -144,7 +144,7 @@ export function registerVisibilityTools(server: McpServer, client: VectorClient)
       due_before: z.string().describe("Date in YYYY-MM-DD format — returns threads due on or before this date"),
       project_id: z.string().optional(),
       status: z
-        .enum(["Backlog", "Ready", "In Progress", "Blocked", "In Review", "Done"])
+        .enum(["Backlog", "Ready", "In Progress", "Blocked", "In Review", "Done", "Deployed"])
         .optional(),
     },
     async ({ due_before, project_id, status }) => {

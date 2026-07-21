@@ -12,7 +12,7 @@ function registerActivityTools(server, client) {
             .optional()
             .default("update"),
         status_after: zod_1.z
-            .enum(["Backlog", "Ready", "In Progress", "Blocked", "In Review", "Done"])
+            .enum(["Backlog", "Ready", "In Progress", "Blocked", "In Review", "Done", "Deployed"])
             .optional()
             .describe("New thread status if this is a status change"),
     }, async ({ thread_id, message, activity_type, status_after }) => {
