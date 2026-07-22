@@ -5,6 +5,7 @@ const mcp_js_1 = require("@modelcontextprotocol/sdk/server/mcp.js");
 const stdio_js_1 = require("@modelcontextprotocol/sdk/server/stdio.js");
 const client_js_1 = require("./client.js");
 const projects_js_1 = require("./tools/projects.js");
+const epics_js_1 = require("./tools/epics.js");
 const threads_js_1 = require("./tools/threads.js");
 const subtasks_js_1 = require("./tools/subtasks.js");
 const activity_js_1 = require("./tools/activity.js");
@@ -19,6 +20,7 @@ async function main() {
         version: "0.1.0",
     });
     (0, projects_js_1.registerProjectTools)(server, client);
+    (0, epics_js_1.registerEpicTools)(server, client);
     (0, threads_js_1.registerThreadTools)(server, client);
     (0, subtasks_js_1.registerSubtaskTools)(server, client);
     (0, activity_js_1.registerActivityTools)(server, client);

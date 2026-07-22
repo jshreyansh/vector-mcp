@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { VectorClient } from "./client.js";
 import { registerProjectTools } from "./tools/projects.js";
+import { registerEpicTools } from "./tools/epics.js";
 import { registerThreadTools } from "./tools/threads.js";
 import { registerSubtaskTools } from "./tools/subtasks.js";
 import { registerActivityTools } from "./tools/activity.js";
@@ -19,6 +20,7 @@ export async function main(): Promise<void> {
   });
 
   registerProjectTools(server, client);
+  registerEpicTools(server, client);
   registerThreadTools(server, client);
   registerSubtaskTools(server, client);
   registerActivityTools(server, client);

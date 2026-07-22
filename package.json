@@ -1,6 +1,6 @@
 {
   "name": "vector-mcp",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Vector MCP server — manage tasks, threads, and standups from your coding agent",
   "main": "dist/index.js",
   "bin": {

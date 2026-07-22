@@ -10,8 +10,9 @@ export function registerThreadTools(server: McpServer, client: VectorClient): vo
     "List threads in the workspace. Filter by project, status, assignee, tab, or search keyword. Use tab=blocked to see all blocked threads across all projects.",
     {
       project_id: z.string().optional().describe("Filter by project ID"),
+      epic_id: z.string().optional().describe("Filter to threads under a single epic — get epic_id from vector_list_epics"),
       status: z.enum(["Backlog", "Ready", "In Progress", "Blocked", "In Review", "Done", "Deployed"]).optional(),
-      tab: z.enum(["active", "backlog", "blocked", "review", "done"]).optional(),
+      tab: z.enum(["active", "in_progress", "backlog", "blocked", "review", "done", "deployed"]).optional(),
       driver_member_id: z.string().optional().describe("Filter by the thread driver (assignee)"),
       contributor_member_id: z.string().optional().describe("Filter by a contributing member"),
       for_member_id: z.string().optional().describe("Filter threads where this member is driver or contributor"),
@@ -24,6 +25,7 @@ export function registerThreadTools(server: McpServer, client: VectorClient): vo
     async (args) => {
       const params: Record<string, string | number | boolean | undefined> = {
         project_id: args.project_id,
+        epic_id: args.epic_id,
         status: args.status,
         tab: args.tab,
         driver_member_id: args.driver_member_id,
@@ -52,9 +54,10 @@ export function registerThreadTools(server: McpServer, client: VectorClient): vo
 
   server.tool(
     "vector_create_thread",
-    "Create a new thread (the main unit of work) inside a project. All fields — status, priority, task_type, due_date, contributor_member_ids — are applied at creation time. No need to follow up with update_thread. Use vector_list_projects to get project_id and vector_get_team to get member IDs before calling this.",
+    "Create a new thread (the main unit of work) inside a project. All fields — status, priority, task_type, epic_id, due_date, contributor_member_ids — are applied at creation time. No need to follow up with update_thread. Use vector_list_projects to get project_id and vector_get_team to get member IDs before calling this.",
     {
       project_id: z.string().describe("Project ID — get from vector_list_projects"),
+      epic_id: z.string().optional().describe("Epic ID to group this thread under — get from vector_list_epics. Optional; a thread can exist without an epic."),
       driver_member_id: z.string().describe("Member ID of the person driving this thread — get from vector_get_team"),
       title: z.string().describe("Thread title"),
       description: z.string().optional().describe("Optional description / context for the thread"),
@@ -76,9 +79,10 @@ export function registerThreadTools(server: McpServer, client: VectorClient): vo
 
   server.tool(
     "vector_update_thread",
-    "Update a thread's fields. Pass multiple fields in a single call — status, priority, task_type, due_date, driver, links, tags can all be changed at once. Only fields you include are updated; others are left unchanged.",
+    "Update a thread's fields. Pass multiple fields in a single call — status, priority, task_type, epic_id, due_date, driver, links, tags can all be changed at once. Only fields you include are updated; others are left unchanged.",
     {
       thread_id: z.string().describe("Thread ID"),
+      epic_id: z.string().optional().describe("Epic ID to group this thread under — get from vector_list_epics"),
       title: z.string().optional(),
       description: z.string().optional(),
       status: z.enum(["Backlog", "Ready", "In Progress", "Blocked", "In Review", "Done", "Deployed"]).optional(),
