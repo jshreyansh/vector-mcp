@@ -16,7 +16,7 @@ function registerSubtaskTools(server, client) {
         assignee_member_id: zod_1.z.string().optional().describe("Member ID of the assignee"),
         status: zod_1.z.enum(["todo", "in_progress", "done", "blocked"]).optional().default("todo"),
         story_points: zod_1.z.number().optional(),
-        due_date: zod_1.z.string().optional().describe("Due date in YYYY-MM-DD format (e.g. 2026-06-17)"),
+        due_date: zod_1.z.string().optional().describe("Due date in YYYY-MM-DD format (e.g. 2026-06-17). If omitted, Vector auto-sets it to 24 hours from creation."),
     }, async ({ thread_id, ...rest }) => {
         const data = await client.post(`/workspaces/${ws}/threads/${thread_id}/tasks`, rest);
         return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
@@ -45,7 +45,7 @@ function registerSubtaskTools(server, client) {
         const data = await client.post(`/workspaces/${ws}/threads/${thread_id}/activities`, {
             message: reason,
             activity_type: "blocker",
-            source: "vector",
+            source: "mcp",
         });
         return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
     });
@@ -61,7 +61,7 @@ function registerSubtaskTools(server, client) {
         const data = await client.post(`/workspaces/${ws}/threads/${thread_id}/activities`, {
             message,
             activity_type: "status_change",
-            source: "vector",
+            source: "mcp",
             status_after: "In Progress",
         });
         return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
@@ -74,7 +74,7 @@ function registerSubtaskTools(server, client) {
         const data = await client.post(`/workspaces/${ws}/threads/${thread_id}/activities`, {
             message: `PR linked: [${pr_title}](${pr_url})`,
             activity_type: "artifact_linked",
-            source: "vector",
+            source: "mcp",
         });
         return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
     });

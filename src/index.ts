@@ -10,6 +10,7 @@ import { registerStandupTools } from "./tools/standup.js";
 import { registerVisibilityTools } from "./tools/visibility.js";
 import { registerAiTools } from "./tools/ai.js";
 import { registerRelationTools } from "./tools/relations.js";
+import { registerSubscriptionTools } from "./tools/subscriptions.js";
 
 export async function main(): Promise<void> {
   const client = new VectorClient();
@@ -28,6 +29,7 @@ export async function main(): Promise<void> {
   registerVisibilityTools(server, client);
   registerAiTools(server, client);
   registerRelationTools(server, client);
+  registerSubscriptionTools(server, client);
 
   const transport = new StdioServerTransport();
   await server.connect(transport);

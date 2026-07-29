@@ -25,7 +25,10 @@ export function registerActivityTools(server: McpServer, client: VectorClient): 
         message,
         activity_type,
         status_after,
-        source: "vector",
+        // Attribute to the authenticated caller, not the Vector bot account —
+        // this tool is invoked on a real person's behalf via their own MCP
+        // session. 'mcp' keeps that distinct from a web-UI post for display.
+        source: "mcp",
       });
       return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
     }

@@ -49,7 +49,7 @@ function registerThreadTools(server, client) {
         priority: zod_1.z.enum(["Critical", "High", "Medium", "Low"]).optional().default("Medium"),
         task_type: zod_1.z.enum(["Feature", "Bug", "Design", "Research", "Ops"]).optional().default("Feature").describe("Issue type"),
         contributor_member_ids: zod_1.z.array(zod_1.z.string()).optional().describe("Member IDs of contributors — get from vector_get_team"),
-        due_date: zod_1.z.string().optional().describe("Due date in YYYY-MM-DD format (e.g. 2026-06-17). Timezone-suffixed strings like 2026-06-17T00:00:00Z are also accepted."),
+        due_date: zod_1.z.string().optional().describe("Due date in YYYY-MM-DD format (e.g. 2026-06-17). Timezone-suffixed strings like 2026-06-17T00:00:00Z are also accepted. If omitted, Vector auto-sets it to 24 hours from creation."),
         docs_link: zod_1.z.string().optional(),
         design_link: zod_1.z.string().optional(),
         discussion_link: zod_1.z.string().optional(),

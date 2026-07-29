@@ -26,7 +26,7 @@ export function registerSubtaskTools(server: McpServer, client: VectorClient): v
       assignee_member_id: z.string().optional().describe("Member ID of the assignee"),
       status: z.enum(["todo", "in_progress", "done", "blocked"]).optional().default("todo"),
       story_points: z.number().optional(),
-      due_date: z.string().optional().describe("Due date in YYYY-MM-DD format (e.g. 2026-06-17)"),
+      due_date: z.string().optional().describe("Due date in YYYY-MM-DD format (e.g. 2026-06-17). If omitted, Vector auto-sets it to 24 hours from creation."),
     },
     async ({ thread_id, ...rest }) => {
       const data = await client.post(`/workspaces/${ws}/threads/${thread_id}/tasks`, rest);
@@ -71,7 +71,7 @@ export function registerSubtaskTools(server: McpServer, client: VectorClient): v
       const data = await client.post(`/workspaces/${ws}/threads/${thread_id}/activities`, {
         message: reason,
         activity_type: "blocker",
-        source: "vector",
+        source: "mcp",
       });
       return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
     }
@@ -93,7 +93,7 @@ export function registerSubtaskTools(server: McpServer, client: VectorClient): v
       const data = await client.post(`/workspaces/${ws}/threads/${thread_id}/activities`, {
         message,
         activity_type: "status_change",
-        source: "vector",
+        source: "mcp",
         status_after: "In Progress",
       });
       return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
@@ -112,7 +112,7 @@ export function registerSubtaskTools(server: McpServer, client: VectorClient): v
       const data = await client.post(`/workspaces/${ws}/threads/${thread_id}/activities`, {
         message: `PR linked: [${pr_title}](${pr_url})`,
         activity_type: "artifact_linked",
-        source: "vector",
+        source: "mcp",
       });
       return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
     }

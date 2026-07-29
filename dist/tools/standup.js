@@ -14,7 +14,7 @@ function registerStandupTools(server, client) {
     }, async ({ content, finalize }) => {
         const data = await client.put(`/workspaces/${ws}/daily-updates/me/today`, {
             content,
-            source: "vector",
+            source: "mcp",
             status: finalize ? "final" : "draft",
             finalize: finalize ?? false,
         });
